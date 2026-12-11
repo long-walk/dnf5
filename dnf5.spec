@@ -1,6 +1,6 @@
 %global project_version_prime 5
 %global project_version_major 4
-%global project_version_minor 8
+%global project_version_minor 9
 %global project_version_micro 0
 
 # ========== build options ==========
@@ -64,7 +64,6 @@
 # Testing
 %bcond_without tests
 %bcond_with    performance_tests
-%bcond_with    dnf5daemon_tests
 
 %if %{with clang}
 %global toolchain clang
@@ -142,7 +141,7 @@ Provides:       dnf5-command(versionlock) = %{version}-%{release}
 
 # ========== versions of dependencies ==========
 
-%global libpkgmanifest_version 0.5.10
+%global libpkgmanifest_version 0.6.0
 %if %{with modulemd}
 %global libmodulemd_version 2.5.0
 %endif
@@ -236,12 +235,6 @@ BuildRequires:  pkgconfig(libpkgmanifest) >= %{libpkgmanifest_version}
 # required for dnf5daemon-server
 BuildRequires:  pkgconfig(sdbus-c++) >= 0.9.0
 BuildRequires:  systemd-rpm-macros
-%if %{with dnf5daemon_tests}
-BuildRequires:  dbus-daemon
-BuildRequires:  polkit
-BuildRequires:  python3-devel
-BuildRequires:  python3dist(dbus-python)
-%endif
 %endif
 
 %if %{with plugin_rhsm_container}
@@ -1036,7 +1029,9 @@ automatically and regularly from systemd timers, cron jobs or similar.
 %license lgpl-2.1.txt
 %license lgpl-2.0.txt
 %{_datadir}/dnf5/dnf5-plugins/automatic.conf
+%dir %{_datadir}/dnf5/dnf5-plugins/automatic.conf.d
 %{_datadir}/dbus-1/system.d/org.rpm.dnf.v0.Automatic.conf
+%dir %{_sysconfdir}/dnf/automatic.conf.d
 %ghost %attr(0644, root, root) %config(noreplace) %{_sysconfdir}/dnf/automatic.conf
 %ghost %attr(0644, root, root) %config(noreplace) %{_sysconfdir}/dnf/dnf5-plugins/automatic.conf
 %if %{with man}
@@ -1124,7 +1119,6 @@ DNF5 plugin for working with RPM package manifest files.
     -DWITH_SANITIZERS=%{?with_sanitizers:ON}%{!?with_sanitizers:OFF} \
     -DWITH_TESTS=%{?with_tests:ON}%{!?with_tests:OFF} \
     -DWITH_PERFORMANCE_TESTS=%{?with_performance_tests:ON}%{!?with_performance_tests:OFF} \
-    -DWITH_DNF5DAEMON_TESTS=%{?with_dnf5daemon_tests:ON}%{!?with_dnf5daemon_tests:OFF} \
     \
     -DVERSION_PRIME=%{project_version_prime} \
     -DVERSION_MAJOR=%{project_version_major} \
@@ -1235,6 +1229,9 @@ mkdir -p %{buildroot}%{_libdir}/libdnf5/plugins
 %ldconfig_scriptlets
 
 %changelog
+* Thu Dec 03 2026 Packit Team <hello@packit.dev> - 5.4.9.0-1
+- New upstream release 5.4.9.0
+
 * Wed Nov 11 2026 Packit Team <hello@packit.dev> - 5.4.8.0-1
 - New upstream release 5.4.8.0
 
