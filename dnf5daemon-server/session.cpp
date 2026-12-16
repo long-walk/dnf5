@@ -22,6 +22,7 @@
 #include "callbacks.hpp"
 #include "const.hpp"
 #include "dbus.hpp"
+#include "journal_logger.hpp"
 #include "services/advisory/advisory.hpp"
 #include "services/base/base.hpp"
 #include "services/comps/group.hpp"
@@ -32,8 +33,8 @@
 #include "services/rpm/rpm.hpp"
 #include "utils.hpp"
 
+#include <fmt/format.h>
 #include <libdnf5/conf/const.hpp>
-#include <libdnf5/logger/stream_logger.hpp>
 #include <libdnf5/repo/package_downloader.hpp>
 #include <libdnf5/transaction/offline.hpp>
 #include <libdnf5/utils/fs/file.hpp>
@@ -41,7 +42,6 @@
 
 #include <chrono>
 #include <filesystem>
-#include <iostream>
 #include <optional>
 #include <string>
 
@@ -76,9 +76,30 @@ static const std::unordered_set<std::string> ALLOWED_MAIN_CONF_OVERRIDES = {
     "strict",
 };
 
+
+// The "releasever", "releasever_major" and "releasever_minor" session options
+// can be set by any D-Bus client and the values are substituted into
+// repository URLs and repository ids. Only allow values consisting of
+// characters that cannot manipulate them.
+static void check_releasever_option(const std::string & option, const std::string & value) {
+    auto valid = !value.empty() && value != "." && value != "..";
+    for (const char c : value) {
+        const auto byte = static_cast<unsigned char>(c);
+        const bool allowed = (byte >= 'A' && byte <= 'Z') || (byte >= 'a' && byte <= 'z') ||
+                             (byte >= '0' && byte <= '9') || byte == '.' || byte == '_' || byte == '-' || byte == '+';
+        if (!allowed) {
+            valid = false;
+            break;
+        }
+    }
+    if (!valid) {
+        throw sdbus::Error(dnfdaemon::ERROR, fmt::format("Invalid value of the {} session option: {}", option, value));
+    }
+}
+
 void Session::setup_base() {
     std::vector<std::unique_ptr<libdnf5::Logger>> loggers;
-    loggers.emplace_back(std::make_unique<libdnf5::StdCStreamLogger>(std::cerr));
+    loggers.emplace_back(std::make_unique<JournalLogger>());
     base = std::make_unique<libdnf5::Base>(std::move(loggers));
 
     auto & config = base->get_config();
@@ -131,14 +152,17 @@ void Session::setup_base() {
     // set variables
     if (session_configuration.find("releasever") != session_configuration.end()) {
         auto releasever = session_configuration_value<std::string>("releasever");
+        check_releasever_option("releasever", releasever);
         base->get_vars()->set("releasever", releasever);
     }
     if (session_configuration.find("releasever_major") != session_configuration.end()) {
         auto releasever_major = session_configuration_value<std::string>("releasever_major");
+        check_releasever_option("releasever_major", releasever_major);
         base->get_vars()->set("releasever_major", releasever_major);
     }
     if (session_configuration.find("releasever_minor") != session_configuration.end()) {
         auto releasever_minor = session_configuration_value<std::string>("releasever_minor");
+        check_releasever_option("releasever_minor", releasever_minor);
         base->get_vars()->set("releasever_minor", releasever_minor);
     }
 

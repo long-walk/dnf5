@@ -22,15 +22,20 @@
 
 #include <dnf5/context.hpp>
 #include <libdnf5/conf/option_bool.hpp>
+#include <libdnf5/conf/option_enum.hpp>
 #include <libdnf5/conf/option_number.hpp>
 #include <sdbus-c++/sdbus-c++.h>
 #include <sys/stat.h>
 
 #include <exception>
+#include <iosfwd>
 #include <memory>
+#include <optional>
 
 
 namespace dnf5 {
+
+std::optional<unsigned long long> read_process_start_ticks(std::istream & stat_file);
 
 class NeedsRestartingCommand : public Command {
 public:
@@ -56,6 +61,8 @@ private:
     libdnf5::OptionBool * services_option{nullptr};
     libdnf5::OptionBool * processes_option{nullptr};
     libdnf5::OptionBool * exclude_services_option{nullptr};
+    libdnf5::OptionEnum boot_time_source{"auto", {"auto", "systemd", "pid1", "kernel"}};
+    time_t get_systemd_boot_time(Context &);
     static time_t get_proc_1_boot_time(Context &);
     static time_t get_kernel_boot_time(Context &);
     time_t get_boot_time(Context &);
